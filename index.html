@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+  <meta http-equiv="Pragma" content="no-cache">
+  <meta http-equiv="Expires" content="0">
+  <title>Dictionary · Suhavian / Poxjomatese</title>
+  <script src="https://unpkg.com/compromise"></script>
+  <link rel="stylesheet" href="css/styles.css?v=ud4">
+  <link rel="icon" href="icon.ico">
+</head>
+<body>
+    <div class="topbar">
+    <div class="brand">
+      <div class="logo">📖</div>
+      <div>Conlang Dictionary <span class="sub" id="brand-sub">Suhavian</span></div>
+    </div>
+    <button id="tree-btn" class="tree-btn">🌳 语系总览 · Family Tree</button>
+  </div>
+
+  <div class="main">
+    <div class="lang-bar">
+      <label class="lang-select-wrap" for="lang-select">
+        <span class="lang-select-label">Language</span>
+        <select id="lang-select" class="lang-select" aria-label="Choose language">
+          <option value="suhavian">Suhavian</option>
+          <option value="poxjomatese">Poxjomatese</option>
+          <option value="linetavalian">Linetavalian</option>
+          <option value="anakavucian">Anakavucian</option>
+          <option value="tinving">Tinving</option>
+          <option value="krovalian">Krovalian</option>
+          <option value="bukshta">Bukshta</option>
+          <option value="viskran">Viskran</option>
+        </select>
+      </label>
+      <a href="suhavianManual.html?v=20261225-18" target="_blank" class="manual-link" id="suhavian-manual-link">📖 Grammar Manual</a>
+      <a href="tinvingManual.html" target="_blank" class="manual-link" id="tinving-manual-link">📖 Grammar Manual</a>
+    </div>
+
+    <div class="content-row">
+      <div class="main-column">
+        <div class="translator">
+          <div class="translator-panels">
+            <div class="panel panel-input">
+              <div class="panel-label">English / Source</div>
+              <textarea id="word-input" placeholder="Type a word or a sentence..." autofocus></textarea>
+              <div id="source-grammar" class="source-grammar" aria-live="polite"></div>
+              <div class="panel-actions">
+                <button class="icon-btn" id="clear-btn" title="Clear">✕</button>
+                <button class="search-btn" id="search-btn"><span>📕</span> <span id="search-label">Translate</span></button>
+              </div>
+            </div>
+            <div class="panel panel-output">
+              <div class="panel-label" id="output-label">Suhavian</div>
+              <div class="output-area" id="quick-output">
+                <span style="color:var(--text-tertiary);font-size:1.1rem">Translation appears here</span>
+              </div>
+              <div class="panel-actions">
+                <button class="icon-btn" id="quick-speak" title="Listen" disabled>🔊</button>
+                <button class="icon-btn" id="copy-btn" title="Copy" disabled>📋</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div style="text-align:center">
+          <button class="dict-toggle-btn" id="dict-toggle-btn">📖 Dictionary <span class="badge" id="dict-badge" style="display:none">0</span></button>
+        </div>
+
+        <div class="status-bar" id="status-text" style="margin-top:8px">
+          <span class="dot"></span><span id="status-label">Ready</span>
+        </div>
+      </div>
+
+      <aside class="dict-sidebar" id="dict-sidebar">
+        <div class="dict-sidebar-inner">
+          <div class="dict-sidebar-header">
+            <div class="header-left">
+              <div class="dict-title" id="dict-title">Dictionary</div>
+              <div class="dict-subtitle" id="dict-subtitle"></div>
+            </div>
+            <div class="header-actions">
+              <button class="header-speak" id="header-speak" title="Listen" style="display:none">🔊</button>
+              <button class="close-sidebar" id="close-sidebar" title="Close">✕</button>
+            </div>
+          </div>
+          <div class="dict-sidebar-body" id="result-section">
+            <div id="loader" class="loader"></div>
+            <div id="result-content">
+              <div class="result-placeholder">
+                <span class="icon">🔍</span>
+                Enter a word or a whole sentence<br>
+                <span id="placeholder-lang" style="opacity:.7">Nasa ans Pičuť Nošan Sočatuť cun</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <!-- 语系树弹窗 -->
+  <div id="tree-modal" class="modal-overlay">
+    <div class="modal-content tree-modal-content">
+      <div class="modal-header">
+        <h2>语系总览 <br><span style="font-size:1rem;font-weight:400;color:#5f6368">Language Families</span></h2>
+        <button id="close-tree" class="close-btn">✕</button>
+      </div>
+      <div class="tree-body">
+        <div class="tree-legend">
+          <span class="legend-item"><i class="legend-dot active"></i>Active</span>
+          <span class="legend-item"><i class="legend-dot endangered"></i>Endangered</span>
+          <span class="legend-item"><i class="legend-dot extinct"></i>Extinct</span>
+          <span class="tree-hint">点击语言节点切换 · 点击圆点展开/收起</span>
+        </div>
+        <p class="tree-note">克罗瓦尔语属于独立的克罗瓦尔语系，与列纳塔维-青江语系并列显示。</p>
+        <div id="tree-charts" class="tree-families" aria-label="多个语系树"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 加载顺序很重要：core → languages → state → 引擎层 → UI -->
+  <script src="js/core/index-translate.js?v=20261225-18"></script>
+  <script src="js/core/utils.js?v=20261225-18"></script>
+  <script src="js/core/translate.js?v=worker1"></script>
+  <script src="js/core/english-nlp.js?v=worker1"></script>
+  <script src="js/grammar-check.js?v=20261223-1"></script>
+
+  <script src="js/languages/suhavian.js?v=20261225-18"></script>
+  <script src="js/languages/poxjomatese.js?v=20261225-18"></script>
+  <script src="js/languages/linetavalian.js?v=20261225-18"></script>
+  <script src="js/languages/tinving.js?v=20261225-18"></script>
+  <script src="js/languages/krovalian.js?v=20261225-18"></script>
+  <script src="js/languages/bukshta.js"></script>
+  <script src="js/languages/viskran.js"></script>
+  <script src="js/languages/anakavucian.js"></script>
+
+
+  <script src="js/state.js?v=20261225-18"></script>
+  <script src="js/phonology.js?v=ud15"></script>
+  <script src="js/proper-names.js?v=20261225-18"></script>
+  <script src="js/lexicon.js?v=ud15"></script>
+  <script src="js/worker-config.js"></script>
+  <script src="js/grammar-tree.js?v=worker1"></script>
+  <script src="js/translation-data.js"></script>
+  <script src="js/dependency-translation.js?v=ud13"></script>
+  <script src="js/sentence-engine.js?v=worker2"></script>
+  <script src="js/tts.js?v=20261225-18"></script>
+  <script src="js/family-tree.js?v=20261225-18"></script>
+  <script src="js/sentence-view.js"></script>
+  <script src="js/ui.js?v=worker1"></script>
+</body>
+</html>

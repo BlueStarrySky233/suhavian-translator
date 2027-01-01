@@ -1,0 +1,346 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Grammar Tree</title>
+
+<style>
+:root {
+  color-scheme: light dark;
+  --bg: #e0e0e0;
+  --card: #dbdfe2;
+  --line: #c6c8ca;
+  --ink: #000;
+  --pos: #1565c0;
+  --rel: #6f7479;
+  --field: #f4f4f4;
+  --err: #a40000;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #1d1f21;
+    --card: #2a2e32;
+    --line: #43474b;
+    --ink: #f2f2f2;
+    --pos: #70b5ff;
+    --rel: #a0a6ac;
+    --field: #141618;
+    --err: #ff8a80;
+  }
+}
+
+body {
+  margin: 0 auto;
+  max-width: 900px;
+  padding: 24px 16px;
+  background: var(--bg);
+  color: var(--ink);
+  font: 16px system-ui, sans-serif;
+}
+
+.row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.row + .row {
+  margin-top: 8px;
+}
+
+input, textarea, button {
+  font: inherit;
+  color: inherit;
+  background: var(--field);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 10px;
+}
+
+input {
+  flex: 1;
+  min-width: 160px;
+}
+
+input[type="password"] {
+  max-width: 300px;
+}
+
+.model {
+  max-width: 300px;
+}
+
+button {
+  cursor: pointer;
+}
+
+button:disabled {
+  opacity: .5;
+  cursor: wait;
+}
+
+textarea {
+  box-sizing: border-box;
+  width: 100%;
+  height: 360px;
+  font: 13px ui-monospace, monospace;
+}
+
+#status {
+  min-height: 1.4em;
+  color: var(--rel);
+}
+
+#status.error {
+  color: var(--err);
+}
+
+#tree {
+  overflow-x: auto;
+  padding: 8px 0 16px;
+}
+
+#tree ul {
+  list-style: none;
+  margin: 0;
+  padding: 0 0 0 33px;
+  border-left: 1px solid var(--line);
+}
+
+#tree > ul {
+  margin-left: 4px;
+}
+
+#tree li {
+  position: relative;
+}
+
+.node {
+  display: inline-flex;
+  gap: 10px;
+  align-items: baseline;
+  margin: 6px 0;
+  padding: 11px 15px;
+  background: var(--card);
+  border-radius: 7px;
+  white-space: nowrap;
+}
+
+.node b {
+  font-size: 23px;
+}
+
+.pos {
+  color: var(--pos);
+  font-size: 16px;
+}
+
+.rel {
+  color: var(--rel);
+  font-size: 16px;
+}
+
+.section {
+  margin-top: 28px;
+}
+
+.hint {
+  color: var(--rel);
+  font-size: 13px;
+}
+</style>
+</head>
+
+<body>
+
+<h1>Grammar Tree</h1>
+
+<form id="form">
+
+  <div class="row">
+    <input
+      id="sentence"
+      aria-label="Sentence"
+      value="The woman who said that she was tired left."
+      placeholder="Enter a sentence"
+    >
+
+    <button id="go" type="submit">Parse</button>
+  </div>
+</form>
+
+<p id="status" role="status"></p>
+
+<div id="tree"></div>
+
+<div class="section">
+  <h2>Raw data</h2>
+  <textarea id="raw" readonly aria-label="Raw data"></textarea>
+</div>
+
+<p class="hint">
+  This page uses the website’s online grammar parser.
+</p>
+
+<script src="js/worker-config.js"></script>
+<script src="js/grammar-tree.js?v=worker1"></script>
+<script>
+const $ = id => document.getElementById(id);
+
+
+function renderTree(data) {
+
+  const children = new Map();
+
+  for (const token of data) {
+
+    if (!children.has(token.head)) {
+      children.set(token.head, []);
+    }
+
+    children.get(token.head).push(token);
+  }
+
+  function createNode(token) {
+
+    const li = document.createElement("li");
+
+    const node = document.createElement("div");
+
+    node.className = "node";
+
+    const fields = [
+      ["b", "", token.word],
+      ["span", "pos", token.pos],
+      ["span", "rel", token.deprel]
+    ];
+
+    for (const [tag, cls, value] of fields) {
+
+      const element = document.createElement(tag);
+
+      element.className = cls;
+      element.textContent = value;
+
+      node.append(element);
+    }
+
+    li.append(node);
+
+    const descendants = children.get(token.id) || [];
+
+    if (descendants.length) {
+
+      const ul = document.createElement("ul");
+
+      for (const child of descendants) {
+        ul.append(createNode(child));
+      }
+
+      li.append(ul);
+    }
+
+    return li;
+  }
+
+  const root = data.find(token => token.head === 0);
+
+  const ul = document.createElement("ul");
+
+  ul.append(createNode(root));
+
+  return ul;
+}
+
+
+// --------------------------------------------------
+// STATUS
+// --------------------------------------------------
+
+function status(message, isError = false) {
+
+  $("status").textContent = message;
+
+  $("status").className = isError
+    ? "error"
+    : "";
+}
+
+
+// --------------------------------------------------
+// MAIN SUBMIT HANDLER
+// --------------------------------------------------
+
+$("form").onsubmit = async event => {
+
+  event.preventDefault();
+
+  const sentence = $("sentence").value.trim();
+
+
+  if (!sentence) {
+    return status(
+      "Type a sentence first.",
+      true
+    );
+  }
+
+  const words = GrammarTree.tokenize(sentence);
+
+  if (!words.length) {
+    return status(
+      "No tokens found.",
+      true
+    );
+  }
+
+  if (words.length > 80) {
+    return status(
+      "Use 80 tokens or fewer, one sentence at a time.",
+      true
+    );
+  }
+
+  $("go").disabled = true;
+
+  $("tree").textContent = "";
+  $("raw").value = "";
+
+  status("Parsing…");
+
+  try {
+    const data = await GrammarTree.parse(sentence, { status });
+    $("tree").replaceChildren(
+      renderTree(data)
+    );
+
+    $("raw").value = JSON.stringify(
+      data,
+      null,
+      2
+    );
+
+    status("Parsing complete.");
+
+  } catch (error) {
+
+
+
+    status(
+      `Parsing failed: ${error.message}`,
+      true
+    );
+
+  } finally {
+
+    $("go").disabled = false;
+  }
+};
+
+</script>
+
+</body>
+</html>
